@@ -1,7 +1,5 @@
 package com.booking.engine.controller;
 
-import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.info.BuildProperties;
 import org.springframework.http.ResponseEntity;
@@ -16,13 +14,11 @@ import java.util.Map;
 @RestController
 @RequestMapping("/health")
 @RequiredArgsConstructor
-@Tag(name = "Health", description = "Application health and status endpoints")
 public class HealthController {
 
     private final BuildProperties buildProperties;
 
     @GetMapping
-    @Operation(summary = "Get application health", description = "Check if application is running")
     public ResponseEntity<Map<String, Object>> health() {
         Map<String, Object> response = new HashMap<>();
         response.put("status", "UP");
@@ -33,7 +29,6 @@ public class HealthController {
     }
 
     @GetMapping("/info")
-    @Operation(summary = "Get application info", description = "Get detailed application information")
     public ResponseEntity<Map<String, Object>> info() {
         Map<String, Object> response = new HashMap<>();
         response.put("name", buildProperties.getName());

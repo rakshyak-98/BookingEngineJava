@@ -180,11 +180,6 @@ POST   /api/bookings/{id}/cancel       # Cancel booking
 DELETE /api/bookings/{id}              # Delete booking
 ```
 
-### API Documentation
-
-- **Swagger UI**: http://localhost:8080/api/swagger-ui.html
-- **OpenAPI JSON**: http://localhost:8080/api/v3/api-docs
-
 ## 🧪 Testing
 
 ### Run All Tests

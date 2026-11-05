@@ -109,13 +109,3 @@ app:
   pagination:
     default-page-size: 20
     max-page-size: 100
-
-# Swagger/OpenAPI Configuration
-springdoc:
-  api-docs:
-    path: /v3/api-docs
-  swagger-ui:
-    path: /swagger-ui.html
-    enabled: true
-    operations-sorter: method
-    tags-sorter: alpha

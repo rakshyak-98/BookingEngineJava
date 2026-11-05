@@ -26,7 +26,6 @@ mvn spring-boot:run
 
 ### Step 4: Access Application
 - **API**: http://localhost:8080/api
-- **Swagger UI**: http://localhost:8080/api/swagger-ui.html
 - **Health Check**: http://localhost:8080/api/actuator/health
 
 ---
@@ -184,9 +183,6 @@ java -jar target/booking-engine-backend-1.0.0-SNAPSHOT.jar
 curl http://localhost:8080/api/actuator/health
 ```
 
-**Access Swagger UI**
-Open in browser: http://localhost:8080/api/swagger-ui.html
-
 **Check Database Connection**
 ```bash
 # MySQL
@@ -343,9 +339,8 @@ code --install-extension gabrielbb.vscode-lombok
 
 1. Read the main [README.md](README.md)
 2. Review [Architecture Overview](#architecture)
-3. Check [API Documentation](http://localhost:8080/api/swagger-ui.html)
-4. Explore [Database Schema](scripts/init.sql)
-5. Review [CI/CD Pipelines](.github/workflows/)
+3. Explore [Database Schema](scripts/init.sql)
+4. Review [CI/CD Pipelines](.github/workflows/)
 
 ---
 
