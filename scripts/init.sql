@@ -106,6 +106,98 @@ CREATE TRIGGER trg_inventory_ledger_no_update BEFORE UPDATE ON inventory_ledger
 CREATE TRIGGER trg_inventory_ledger_no_delete BEFORE DELETE ON inventory_ledger
     FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'inventory_ledger is append-only; post a reversal instead';
 
+-- Room-night inventory: per property, room type and night counters, an append-only ledger behind them,
+-- holds and a log of capacity changes. Booked counters are a cache of the ledger.
+CREATE TABLE room_inventory (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    property_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    stay_date DATE NOT NULL,
+    physical_rooms INT NOT NULL,
+    ooo_rooms INT NOT NULL DEFAULT 0,
+    oos_rooms INT NOT NULL DEFAULT 0,
+    reserved_rooms INT NOT NULL DEFAULT 0,
+    held_rooms INT NOT NULL DEFAULT 0,
+    group_blocked_rooms INT NOT NULL DEFAULT 0,
+    day_use_rooms INT NOT NULL DEFAULT 0,
+    overbooking_limit INT NOT NULL DEFAULT 0,
+    stop_sell BOOLEAN NOT NULL DEFAULT FALSE,
+    closed_to_arrival BOOLEAN NOT NULL DEFAULT FALSE,
+    closed_to_departure BOOLEAN NOT NULL DEFAULT FALSE,
+    min_length_of_stay INT,
+    max_length_of_stay INT,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_room_inventory_night UNIQUE (property_id, room_type_id, stay_date),
+    CONSTRAINT chk_inv_physical_nonneg CHECK (physical_rooms >= 0),
+    CONSTRAINT chk_inv_ooo_nonneg CHECK (ooo_rooms >= 0),
+    CONSTRAINT chk_inv_oos_nonneg CHECK (oos_rooms >= 0),
+    CONSTRAINT chk_inv_reserved_nonneg CHECK (reserved_rooms >= 0),
+    CONSTRAINT chk_inv_held_nonneg CHECK (held_rooms >= 0),
+    CONSTRAINT chk_inv_group_nonneg CHECK (group_blocked_rooms >= 0),
+    CONSTRAINT chk_inv_dayuse_nonneg CHECK (day_use_rooms >= 0),
+    CONSTRAINT chk_inv_overbook_nonneg CHECK (overbooking_limit >= 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE room_night_ledger (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    property_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    stay_date DATE NOT NULL,
+    kind VARCHAR(20) NOT NULL,
+    source_id BIGINT NOT NULL,
+    quantity_delta INT NOT NULL,
+    reason VARCHAR(30) NOT NULL,
+    forced BOOLEAN NOT NULL DEFAULT FALSE,
+    request_id VARCHAR(64) NOT NULL,
+    actor_user_id BIGINT,
+    source_system VARCHAR(20) NOT NULL,
+    created_at DATETIME(6) NOT NULL,
+    CONSTRAINT uk_room_night_ledger_request UNIQUE (request_id, kind, source_id, room_type_id, stay_date),
+    CONSTRAINT chk_room_night_ledger_delta CHECK (quantity_delta <> 0),
+    INDEX ix_room_night_ledger_night (property_id, room_type_id, stay_date),
+    INDEX ix_room_night_ledger_source (kind, source_id),
+    INDEX ix_room_night_ledger_request (property_id, request_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TRIGGER trg_room_night_ledger_no_update BEFORE UPDATE ON room_night_ledger
+    FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'room_night_ledger is append-only';
+
+CREATE TRIGGER trg_room_night_ledger_no_delete BEFORE DELETE ON room_night_ledger
+    FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'room_night_ledger is append-only';
+
+CREATE TABLE inventory_hold (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    property_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    arrival_date DATE NOT NULL,
+    departure_date DATE NOT NULL,
+    rooms_held INT NOT NULL,
+    session_token VARCHAR(100),
+    temporary_reservation_id VARCHAR(100),
+    request_id VARCHAR(64) NOT NULL,
+    expires_at DATETIME(6) NOT NULL,
+    released BOOLEAN NOT NULL DEFAULT FALSE,
+    released_at DATETIME(6),
+    converted_to_reservation_id BIGINT,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT uk_inventory_hold_request UNIQUE (property_id, request_id),
+    INDEX ix_inventory_hold_expiry (property_id, released, expires_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE inventory_capacity_log (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    property_id BIGINT NOT NULL,
+    room_type_id BIGINT NOT NULL,
+    stay_date DATE NOT NULL,
+    before_state VARCHAR(2000) NOT NULL,
+    after_state VARCHAR(2000) NOT NULL,
+    actor_user_id BIGINT,
+    source_system VARCHAR(20) NOT NULL,
+    request_id VARCHAR(64),
+    created_at DATETIME(6) NOT NULL,
+    INDEX ix_capacity_log_night (property_id, room_type_id, stay_date)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 -- Insert sample data
 INSERT INTO users (email, password, first_name, last_name, phone, role, active)
 VALUES
