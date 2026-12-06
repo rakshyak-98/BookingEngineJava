@@ -81,6 +81,24 @@ public class GlobalExceptionHandler {
         return new ResponseEntity<>(errorResponse, HttpStatus.CONFLICT);
     }
 
+    @ExceptionHandler(RoomInventoryException.class)
+    public ResponseEntity<ErrorResponse> handleRoomInventoryException(
+        RoomInventoryException ex, WebRequest request) {
+        log.warn("Room inventory refused [{}]: {}", ex.getCode(), ex.getMessage());
+
+        ErrorResponse errorResponse = ErrorResponse.builder()
+            .timestamp(LocalDateTime.now())
+            .status(ex.getStatus().value())
+            .error(ex.getStatus().getReasonPhrase())
+            .message(ex.getMessage())
+            .path(request.getDescription(false).replace("uri=", ""))
+            .code(ex.getCode())
+            .details(ex.getDetails())
+            .build();
+
+        return new ResponseEntity<>(errorResponse, ex.getStatus());
+    }
+
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidationExceptions(
         MethodArgumentNotValidException ex, WebRequest request) {
